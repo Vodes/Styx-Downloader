@@ -41,6 +41,7 @@ dependencies {
     implementation("commons-net:commons-net:3.13.0")
 
     testImplementation(kotlin("test"))
+    testImplementation("io.ktor:ktor-client-mock:3.4.2")
 }
 
 buildConfig {

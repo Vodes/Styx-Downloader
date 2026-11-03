@@ -11,6 +11,7 @@ import moe.styx.downloader.other.handleFile
 import moe.styx.downloader.parsing.ParseResult
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import java.io.File
+import java.nio.file.Files
 import kotlin.time.Clock
 
 fun startCheckingLocal() = launchThreaded {
@@ -46,5 +47,9 @@ fun startCheckingLocal() = launchThreaded {
 
 fun listFiles(dir: File): List<File> {
     val cutOff = Clock.System.now().toEpochMilliseconds() - 30000
-    return dir.walk().maxDepth(2).filter { it.isFile && it.lastModified() < cutOff }.toSortedSet().toList()
+    return dir.walk()
+        .maxDepth(3)
+        .onEnter { it == dir || !Files.isSymbolicLink(it.toPath()) }
+        .filter { !Files.isSymbolicLink(it.toPath()) && it.isFile && it.lastModified() < cutOff }
+        .toSortedSet().toList()
 }

@@ -34,7 +34,7 @@ class ParserTests {
             "FLUX",
             "01",
             "02",
-            "Invincible 2021"
+            "Invincible"
         )
 
         parseMetadata("Tensei shitara Slime Datta Ken - S01E01 (BD 1080p HEVC) [Vodes].mkv").assertResult(

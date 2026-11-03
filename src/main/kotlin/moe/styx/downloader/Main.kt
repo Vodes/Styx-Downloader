@@ -13,6 +13,7 @@ import moe.styx.downloader.other.startBot
 import moe.styx.downloader.rss.RSSHandler
 import moe.styx.downloader.rss.TorrentClient
 import moe.styx.downloader.rss.flood.FloodClient
+import moe.styx.downloader.rss.qbittorrent.QBittorrentClient
 import moe.styx.downloader.rss.sabnzb.SABnzbdClient
 import moe.styx.downloader.rss.startCheckingLocal
 import moe.styx.downloader.rss.transmission.TransmissionClient
@@ -39,6 +40,10 @@ fun DownloaderConfig.createTorrentClient(): TorrentClient? {
     val client = when (torrentConfig.clientType.trim().lowercase()) {
         "flood" -> FloodClient(torrentConfig.clientURL, torrentConfig.clientUser, torrentConfig.clientPass)
         "transmission" -> TransmissionClient(torrentConfig.clientURL, torrentConfig.clientUser, torrentConfig.clientPass)
+        "qbittorrent" -> QBittorrentClient(
+            torrentConfig.clientURL, torrentConfig.clientUser, torrentConfig.clientPass,
+            listOf(rssConfig.tempDir, rssConfig.seedDir),
+        )
         else -> null
     }
     if (client == null)

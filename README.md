@@ -22,7 +22,6 @@ Technically only a CLI Tool because configuration is done via the website.
 - Running arbitrary commands on a file after everything else
 
 [^1]: ##### The downloader only handles XDCC and FTP downloads internally. Other stuff needs external (e. g. torrent) clients to interact with.
-[^2]: ##### This currently only supports the [Flood](https://github.com/jesec/flood) and the Transmission (3.0+) API but I am open to PRs until I add
-more support myself.
+[^2]: ##### Supported torrent clients: [Flood](https://github.com/jesec/flood), Transmission (3.0+), and qBittorrent (4.6 and 5.x).
 [^3]: ##### This requires a SABnzbd client
 [^4]: ##### When you for example grab WEB-DL's first then upgrade to something like Commie but want to keep the WEB-DL video
