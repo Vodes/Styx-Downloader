@@ -1,10 +1,10 @@
 plugins {
-    kotlin("jvm") version "2.3.20"
-    kotlin("plugin.serialization") version "2.3.20"
+    kotlin("jvm") version "2.4.21"
+    kotlin("plugin.serialization") version "2.4.21"
     application
     `java-library`
     `maven-publish`
-    id("io.github.goooler.shadow") version "8.1.8"
+    id("com.gradleup.shadow") version "9.6.1"
     id("com.github.gmazzo.buildconfig") version "6.1.2"
 }
 
@@ -20,20 +20,20 @@ repositories {
 }
 
 dependencies {
-    implementation("moe.styx:styx-common:0.6.6")
-    implementation("moe.styx:styx-db:0.6.2")
+    implementation("moe.styx:styx-common:0.7.0")
+    implementation("moe.styx:styx-db:0.6.3")
     implementation("com.github.Vodes:PircBot:0.2")
     implementation("pw.vodes:anitomy-kmp-jvm:2.0.0-alpha3")
 
-    implementation("com.github.ajalt.mordant:mordant:3.1.0")
+    implementation("com.github.ajalt.mordant:mordant:3.1.1")
     implementation("de.androidpit:color-thief:1.1.2")
-    implementation("com.google.guava:guava:33.7.2-jre")
-    implementation("org.apache.commons:commons-lang3:3.21.0")
-    implementation("org.postgresql:postgresql:42.7.13")
+    implementation("com.google.guava:guava:33.8.0-jre")
+    implementation("org.apache.commons:commons-lang3:3.22.0")
+    implementation("org.postgresql:postgresql:42.7.15")
     implementation("com.apptasticsoftware:rssreader:3.12.0")
     implementation("org.apache.commons:commons-collections4:4.6.0")
-    implementation("com.twelvemonkeys.imageio:imageio-core:3.15.2")
-    runtimeOnly("com.twelvemonkeys.imageio:imageio-webp:3.15.2")
+    implementation("com.twelvemonkeys.imageio:imageio-core:3.15.3")
+    runtimeOnly("com.twelvemonkeys.imageio:imageio-webp:3.15.3")
 
     implementation("org.javacord:javacord:3.8.0")
     implementation("org.slf4j:slf4j-simple:2.0.20")
@@ -41,7 +41,7 @@ dependencies {
     implementation("commons-net:commons-net:3.13.0")
 
     testImplementation(kotlin("test"))
-    testImplementation("io.ktor:ktor-client-mock:3.4.2")
+    testImplementation("io.ktor:ktor-client-mock:3.6.2")
 }
 
 buildConfig {
@@ -66,6 +66,11 @@ java {
     }
     withSourcesJar()
     withJavadocJar()
+}
+
+tasks.shadowJar {
+    @Suppress("DEPRECATION")
+    enableKotlinModuleRemapping = false
 }
 
 tasks.register("shadow-ci") {
