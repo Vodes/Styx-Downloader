@@ -12,6 +12,8 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.http.headersOf
+import java.io.File
+import java.nio.file.Path
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -23,6 +25,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private const val QBIT_URL = "http://qbit.test"
+private val testRoot: Path = Path.of("").toAbsolutePath().root
+private val downloadsDir: String = testPath("srv", "downloads")
+
+private fun testPath(vararg segments: String): String =
+    segments.fold(testRoot, Path::resolve).normalize().toString()
 
 private data class Reply(
     val status: HttpStatusCode,
@@ -306,8 +313,8 @@ class QBittorrentClientTests {
                             val parsedTag = requestTag.removePrefix("styx-")
                             UUID.fromString(parsedTag)
                             assertEquals("https://tracker.test/file.torrent", form["urls"])
-                            assertEquals("/srv/downloads", form["savepath"])
-                            assertEquals("/srv/downloads.styx-incomplete/$requestTag", form["downloadPath"])
+                            assertEquals(downloadsDir, form["savepath"])
+                            assertEquals(testPath("srv", "downloads.styx-incomplete", requestTag), form["downloadPath"])
                             assertEquals("true", form["useDownloadPath"])
                             assertEquals("false", form["autoTMM"])
                             assertEquals((!start).toString(), form[expectedField])
@@ -338,7 +345,7 @@ class QBittorrentClientTests {
                 }.use { server ->
                     val torrent = qbitClient(server).addTorrentByURL(
                         "https://tracker.test/file.torrent",
-                        "/srv/downloads/./",
+                        "$downloadsDir${File.separator}.${File.separator}",
                         start,
                     )
                     assertNotNull(torrent)
@@ -390,7 +397,7 @@ class QBittorrentClientTests {
             ).use { server ->
                 val torrent = qbitClient(server).addTorrentByURL(
                     "https://tracker.test/file.torrent",
-                    "/srv/downloads",
+                    downloadsDir,
                 )
                 assertNotNull(torrent)
                 assertEquals(listOf("keep-label"), torrent.tags)
@@ -420,7 +427,7 @@ class QBittorrentClientTests {
                     else -> error("unexpected ${request.method} ${request.url}")
                 }
             }.use { server ->
-                assertNotNull(qbitClient(server).addTorrentByURL("https://tracker.test/file.torrent", "/srv/downloads"))
+                assertNotNull(qbitClient(server).addTorrentByURL("https://tracker.test/file.torrent", downloadsDir))
             }
         }
 
@@ -438,7 +445,7 @@ class QBittorrentClientTests {
                     else -> error("unexpected ${request.method} ${request.url}")
                 }
             }.use { server ->
-                assertNull(qbitClient(server).addTorrentByURL("https://tracker.test/file.torrent", "/srv/downloads"))
+                assertNull(qbitClient(server).addTorrentByURL("https://tracker.test/file.torrent", downloadsDir))
                 assertEquals(1, loginCalls)
             }
         }
@@ -477,8 +484,8 @@ class QBittorrentClientTests {
                 },
             ).use { server ->
                 val client = qbitClient(server, lookupAttempts = 1)
-                assertNull(client.addTorrentByURL("https://tracker.test/file.torrent", "/srv/downloads"))
-                val fresh = client.addTorrentByURL("https://tracker.test/file.torrent", "/srv/other", start = false)
+                assertNull(client.addTorrentByURL("https://tracker.test/file.torrent", downloadsDir))
+                val fresh = client.addTorrentByURL("https://tracker.test/file.torrent", testPath("srv", "other"), start = false)
                 assertNotNull(fresh)
                 assertEquals("fresh", fresh.name)
                 assertEquals(2, addCalls)
@@ -531,7 +538,7 @@ class QBittorrentClientTests {
                 },
             ).use { server ->
                 val client = qbitClient(server, lookupAttempts = 1)
-                val added = client.addTorrentByURL("https://tracker.test/file.torrent", "/srv/downloads")
+                val added = client.addTorrentByURL("https://tracker.test/file.torrent", downloadsDir)
                 assertNotNull(added)
                 assertEquals(listOf(generatedTag ?: error("missing generated tag")), added.tags)
                 assertEquals(1, cleanupCalls)
@@ -555,7 +562,7 @@ class QBittorrentClientTests {
                 else -> error("unexpected ${request.method} ${request.url}")
             }
         }.use { server ->
-            assertNull(qbitClient(server, lookupAttempts = 3).addTorrentByURL("https://tracker.test/file.torrent", "/srv/downloads"))
+            assertNull(qbitClient(server, lookupAttempts = 3).addTorrentByURL("https://tracker.test/file.torrent", downloadsDir))
             assertTrue(server.requests.none { it.url.encodedPath.endsWith("/delete") || it.url.encodedPath.contains("tag") })
         }
     }
@@ -588,9 +595,9 @@ class QBittorrentClientTests {
             }
         }.use { server ->
             val client = qbitClient(server, lookupAttempts = 1)
-            assertNull(client.addTorrentByURL("https://tracker.test/file.torrent", "/srv/downloads"))
+            assertNull(client.addTorrentByURL("https://tracker.test/file.torrent", downloadsDir))
             assertTrue(server.requests.none { it.url.encodedPath == "/api/v2/torrents/deleteTags" })
-            val recovered = client.addTorrentByURL("https://tracker.test/file.torrent", "/srv/downloads")
+            val recovered = client.addTorrentByURL("https://tracker.test/file.torrent", downloadsDir)
             assertNotNull(recovered)
             assertEquals("recovered", recovered.name)
             assertEquals(1, addCalls)
@@ -626,9 +633,9 @@ class QBittorrentClientTests {
             }
         }.use { server ->
             val client = qbitClient(server, lookupAttempts = 1)
-            assertNull(client.addTorrentByURL("https://tracker.test/file.torrent", "/srv/downloads"))
+            assertNull(client.addTorrentByURL("https://tracker.test/file.torrent", downloadsDir))
             assertTrue(server.requests.none { it.url.encodedPath == "/api/v2/torrents/deleteTags" })
-            assertNotNull(client.addTorrentByURL("https://tracker.test/file.torrent", "/srv/downloads"))
+            assertNotNull(client.addTorrentByURL("https://tracker.test/file.torrent", downloadsDir))
             assertEquals(1, addCalls)
             assertEquals(2, infoCalls)
             assertEquals(1, server.requests.count { it.url.encodedPath == "/api/v2/torrents/deleteTags" })
@@ -665,8 +672,8 @@ class QBittorrentClientTests {
             }
         }.use { server ->
             val client = qbitClient(server, lookupAttempts = 1)
-            val first = client.addTorrentByURL("https://tracker.test/file.torrent", "/srv/downloads")
-            val second = client.addTorrentByURL("https://tracker.test/file.torrent", "/srv/downloads")
+            val first = client.addTorrentByURL("https://tracker.test/file.torrent", downloadsDir)
+            val second = client.addTorrentByURL("https://tracker.test/file.torrent", downloadsDir)
             assertNotNull(first)
             assertNotNull(second)
             assertEquals(2, addCalls)
@@ -679,11 +686,11 @@ class QBittorrentClientTests {
     @Test
     fun addRejectsMagnetsRelativeDestinationsAndWatchedDirectoryStaging() {
         MockQBit { error("invalid add input must not make an HTTP request") }.use { server ->
-            val client = qbitClient(server, watchedDirectories = listOf("/downloads"))
-            assertNull(client.addTorrentByURL("magnet:?xt=urn:btih:${"a".repeat(40)}", "/srv/downloads"))
-            assertNull(client.addTorrentByURL("https://tracker.test/a.torrent\nhttps://tracker.test/b.torrent", "/srv/downloads"))
+            val client = qbitClient(server, watchedDirectories = listOf(testPath("downloads")))
+            assertNull(client.addTorrentByURL("magnet:?xt=urn:btih:${"a".repeat(40)}", downloadsDir))
+            assertNull(client.addTorrentByURL("https://tracker.test/a.torrent\nhttps://tracker.test/b.torrent", downloadsDir))
             assertNull(client.addTorrentByURL("https://tracker.test/file.torrent", "relative/downloads"))
-            assertNull(client.addTorrentByURL("https://tracker.test/file.torrent", "/downloads/temp"))
+            assertNull(client.addTorrentByURL("https://tracker.test/file.torrent", testPath("downloads", "temp")))
             assertTrue(server.requests.isEmpty())
         }
     }
