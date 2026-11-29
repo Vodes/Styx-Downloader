@@ -92,10 +92,20 @@ fun buildManualMuxCommand(
             ManualMuxMode.BATCH -> {
                 addAll(listOf("batch", request.targetPath.absolutePath))
                 if (request.donorPath != null) addAll(listOf("--donor-dir", request.donorPath.absolutePath))
+                if (request.ignoreSeason) {
+                    require(request.donorSeason == null && request.targetSeason == null) {
+                        "Ignore season cannot be combined with donor or target season override"
+                    }
+                    add("--ignore-season")
+                }
                 if (request.donorSeason != null) {
                     require(request.donorPath != null) { "Donor season requires a donor directory" }
                     require(request.donorSeason >= 0) { "Donor season must be non-negative" }
                     addAll(listOf("--donor-season", request.donorSeason.toString()))
+                }
+                if (request.targetSeason != null) {
+                    require(request.targetSeason >= 0) { "Target season must be non-negative" }
+                    addAll(listOf("--target-season", request.targetSeason.toString()))
                 }
                 if (request.episodeOffset != 0) add("--episode-offset=${request.episodeOffset}")
                 if (request.skipUnmatched) add("--skip-unmatched")

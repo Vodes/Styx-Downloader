@@ -76,10 +76,17 @@ class ManualMuxTests {
 
         val batchInPlace = buildManualMuxCommand(
             python,
-            ManualMuxRequest(mode = ManualMuxMode.BATCH, targetPath = File("targets"), inPlace = true),
+            ManualMuxRequest(mode = ManualMuxMode.BATCH, targetPath = File("targets"), inPlace = true, targetSeason = 1),
         )
         assertTrue("--in-place" in batchInPlace)
+        assertEquals("1", flagValue(batchInPlace, "--target-season"))
         assertFalse("--out-dir" in batchInPlace)
+
+        val batchIgnoreSeason = buildManualMuxCommand(
+            python,
+            ManualMuxRequest(mode = ManualMuxMode.BATCH, targetPath = File("targets"), donorPath = File("donors"), outDir = outDir, ignoreSeason = true),
+        )
+        assertTrue("--ignore-season" in batchIgnoreSeason)
     }
 
     @Test
@@ -114,6 +121,15 @@ class ManualMuxTests {
         }
         assertFailsWith<IllegalArgumentException> {
             buildManualMuxCommand(python, ManualMuxRequest(mode = ManualMuxMode.BATCH, targetPath = target, donorPath = donor, outDir = outDir, donorSeason = -1))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            buildManualMuxCommand(python, ManualMuxRequest(mode = ManualMuxMode.BATCH, targetPath = target, outDir = outDir, targetSeason = -1))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            buildManualMuxCommand(
+                python,
+                ManualMuxRequest(mode = ManualMuxMode.BATCH, targetPath = target, donorPath = donor, outDir = outDir, targetSeason = 1, ignoreSeason = true),
+            )
         }
     }
 

@@ -24,6 +24,8 @@ data class ManualMuxRequest(
     val inPlace: Boolean = false,
     val overwrite: Boolean = false,
     val donorSeason: Int? = null,
+    val targetSeason: Int? = null,
+    val ignoreSeason: Boolean = false,
     val episodeOffset: Int = 0,
     val skipUnmatched: Boolean = false,
     val supplementalInfo: String? = null,
