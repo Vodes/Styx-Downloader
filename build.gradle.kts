@@ -1,3 +1,5 @@
+import io.github.klahap.dotenv.DotEnvBuilder
+
 plugins {
     kotlin("jvm") version "2.4.21"
     kotlin("plugin.serialization") version "2.4.21"
@@ -6,10 +8,11 @@ plugins {
     `maven-publish`
     id("com.gradleup.shadow") version "9.6.1"
     id("com.github.gmazzo.buildconfig") version "6.1.2"
+    id("io.github.klahap.dotenv") version "1.1.3"
 }
 
 group = "moe.styx"
-version = "0.6.4"
+version = "0.6.5"
 
 repositories {
     mavenCentral()
@@ -44,9 +47,14 @@ dependencies {
     testImplementation("io.ktor:ktor-client-mock:3.6.2")
 }
 
+val envVars = DotEnvBuilder.dotEnv {
+    addSystemEnv()
+    addFileIfExists("$rootDir/.env")
+}
+
 buildConfig {
     packageName("moe.styx.downloader")
-    val isDev = System.getenv("STYX_DEV")?.isNotBlank() == true
+    val isDev = envVars.get("STYX_DEV")?.isNotBlank() == true
     buildConfigField("APP_NAME", project.name.replace("Downloader", "DL"))
     buildConfigField("APP_VERSION", provider { "${project.version}".let { if (isDev) "$it-dev" else it } })
     buildConfigField("IS_DEV", isDev)
@@ -90,8 +98,8 @@ publishing {
             else
                 uri("https://repo.styx.moe/releases")
             credentials {
-                username = System.getenv("STYX_REPO_TOKEN")
-                password = System.getenv("STYX_REPO_SECRET")
+                username = envVars.get("STYX_REPO_TOKEN")
+                password = envVars.get("STYX_REPO_SECRET")
             }
             authentication {
                 create<BasicAuthentication>("basic")
