@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import moe.styx.common.data.ProcessingOptions
 import moe.styx.common.json
+import moe.styx.downloader.muxing.appendProcessingOptionFlags
 import java.io.File
 
 internal data class EffectiveProcessing(val options: ProcessingOptions, val skipped: List<String>)
@@ -52,22 +53,7 @@ internal fun buildProcessingCommand(
     if (!supplementalInfo.isNullOrBlank()) addAll(listOf("--supplemental-info", supplementalInfo))
     if (donor != null && options.usesDonor() && !donorSupplementalInfo.isNullOrBlank())
         addAll(listOf("--donor-supplemental-info", donorSupplementalInfo))
-    val flags = listOf(
-        options.keepVideoOfPrevious to "--keep-video", options.keepAudioOfPrevious to "--keep-audio",
-        options.fillAudioOfPrevious to "--fill-audio", options.keepBetterAudio to "--best-audio",
-        options.keepSubsOfPrevious to "--keep-subs", options.keepSubsMissingLanguages to "--keep-subs-missing-languages",
-        options.keepNonEnglish to "--keep-non-english", options.removeNewSubs to "--discard-new-subs",
-        options.removeUnnecessary to "--remove-unnecessary", options.restyleSubs to "--restyle-subs",
-        options.fixTagging to "--fix-tags", options.normalizeTrackNames to "--normalize-track-names",
-        options.tppSubs to "--tpp",
-    )
-    flags.filter { it.first }.forEach { add(it.second) }
-    for ((flag, languages) in listOf("--audio-language" to options.audioLanguages,
-        "--sub-language" to options.subLanguages, "--restyle-language" to options.restyleLanguages)) {
-        languages.split(",").map { it.trim() }.filter { it.isNotEmpty() }.forEach { addAll(listOf(flag, it)) }
-    }
-    if (options.manualAudioSync != 0L) add("--audio-sync=${options.manualAudioSync}")
-    if (options.manualSubSync != 0L) add("--sub-sync=${options.manualSubSync}")
+    appendProcessingOptionFlags(options)
 }
 
 @Serializable
