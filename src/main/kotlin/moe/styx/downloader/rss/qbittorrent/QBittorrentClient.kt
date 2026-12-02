@@ -31,7 +31,10 @@ class QBittorrentClient internal constructor(
     private val pollIntervalMillis: Long = 500,
 ) : TorrentClient(user, pass) {
     constructor(url: String, user: String, pass: String, watchedDirectories: List<String> = emptyList()) : this(
-        url, user, pass, watchedDirectories,
+        url,
+        user,
+        pass,
+        watchedDirectories,
         getNativeClient {
             install(HttpCookies)
             install(HttpTimeout) { requestTimeoutMillis = 10_000 }
@@ -68,7 +71,7 @@ class QBittorrentClient internal constructor(
             val version = Regex("^v?(\\d+)\\.(\\d+)(?:\\.|$)").find(versionResponse.bodyAsText().trim())
             val major = version?.groupValues?.get(1)?.toIntOrNull()
             val minor = version?.groupValues?.get(2)?.toIntOrNull()
-            check(major != null && minor != null && (major == 4 && minor >= 6 || major == 5)) {
+            check(major != null && minor != null && ((major == 4 && minor >= 6) || major == 5)) {
                 "qBittorrent 4.6 or 5.x is required."
             }
             majorVersion = major
@@ -101,9 +104,11 @@ class QBittorrentClient internal constructor(
             val tag = pending.tag
             val staging = destination.resolveSibling("${destination.fileName}.styx-incomplete").resolve(tag)
             val canonicalStaging = staging.toFile().canonicalFile.toPath()
-            require((watchedDirectories + destination.toString()).filter { it.isNotBlank() }.none {
-                canonicalStaging.startsWith(File(it).canonicalFile.toPath())
-            }) { "The qBittorrent staging directory must be outside both watched RSS directories." }
+            require(
+                (watchedDirectories + destination.toString()).filter { it.isNotBlank() }.none {
+                    canonicalStaging.startsWith(File(it).canonicalFile.toPath())
+                }
+            ) { "The qBittorrent staging directory must be outside both watched RSS directories." }
             if (majorVersion == null && !authenticate())
                 return@runBlocking null
             if (previous != null) {
@@ -115,15 +120,18 @@ class QBittorrentClient internal constructor(
             // Keep correlation across timeouts and uncertain responses so an RSS retry can recover a late addition.
             pendingAdds[torrentURL] = pending
             val response = authenticatedRequest {
-                post("torrents/add", parameters {
-                    append("urls", torrentURL)
-                    append("savepath", destination.toString())
-                    append("downloadPath", staging.toString())
-                    append("useDownloadPath", "true")
-                    append("autoTMM", "false")
-                    append(if (majorVersion == 4) "paused" else "stopped", (!start).toString())
-                    append("tags", tag)
-                })
+                post(
+                    "torrents/add",
+                    parameters {
+                        append("urls", torrentURL)
+                        append("savepath", destination.toString())
+                        append("downloadPath", staging.toString())
+                        append("useDownloadPath", "true")
+                        append("autoTMM", "false")
+                        append(if (majorVersion == 4) "paused" else "stopped", (!start).toString())
+                        append("tags", tag)
+                    }
+                )
             }
             val responseBody = response.bodyAsText()
             if (!response.status.isSuccess() || !additionAccepted(responseBody)) {
@@ -205,7 +213,7 @@ class QBittorrentClient internal constructor(
         if (body.trim() == "Ok." || body.isBlank()) return true
         val result = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return false
         return (result["success_count"]?.jsonPrimitive?.intOrNull ?: 0) > 0 ||
-                (result["pending_count"]?.jsonPrimitive?.intOrNull ?: 0) > 0
+            (result["pending_count"]?.jsonPrimitive?.intOrNull ?: 0) > 0
     }
 
     private suspend fun confirmAddition(url: String, pending: PendingAddition, torrent: Torrent): Torrent {

@@ -10,10 +10,12 @@ import kotlin.test.*
 class ProcessingTests {
     @Test
     fun missingDonorSkipsOnlyDependentOperationsAndDoesNotChangeSavedOptions() {
-        val saved = ProcessingOptions(keepVideoOfPrevious = true, fillAudioOfPrevious = true,
+        val saved = ProcessingOptions(
+            keepVideoOfPrevious = true, fillAudioOfPrevious = true,
             keepSubsOfPrevious = true, keepSubsMissingLanguages = true, keepNonEnglish = true,
             removeNewSubs = true, manualAudioSync = 50, manualSubSync = -100,
-            keepBetterAudio = true, restyleSubs = true, normalizeTrackNames = true)
+            keepBetterAudio = true, restyleSubs = true, normalizeTrackNames = true
+        )
         val effective = saved.effectiveProcessing(false)
         assertEquals(8, effective.skipped.size)
         assertFalse(effective.options.fillAudioOfPrevious)
@@ -61,18 +63,31 @@ class ProcessingTests {
     private val donorFolder = "Temppal Item no Chikara (Overgeared) [GerJapDub,GerEngSub,CR]"
 
     private fun command(options: ProcessingOptions, donor: File? = File("previous file.mkv")) =
-        buildProcessingCommand(File("python"), File("new file.mkv"), donor, options, File("stage"),
-            "%english% - ${'$'}res${'$'}.mkv", "Show - 03", "03", "Show", supplementalInfo = targetFolder, donorSupplementalInfo = donorFolder)
+        buildProcessingCommand(
+            File("python"), File("new file.mkv"), donor, options, File("stage"),
+            "%english% - ${'$'}res${'$'}.mkv", "Show - 03", "03", "Show", supplementalInfo = targetFolder, donorSupplementalInfo = donorFolder
+        )
 
     @Test
     fun commandUsesCurrentFlagsAndSeparateLanguageArguments() {
-        val args = command(ProcessingOptions(fillAudioOfPrevious = true, keepSubsMissingLanguages = true,
-            restyleSubs = true, normalizeTrackNames = true, tppSubs = true, sushiSubs = true,
-            audioLanguages = " ja, , en, ", manualSubSync = -50))
+        val args = command(
+            ProcessingOptions(
+                fillAudioOfPrevious = true,
+                keepSubsMissingLanguages = true,
+                restyleSubs = true,
+                normalizeTrackNames = true,
+                tppSubs = true,
+                sushiSubs = true,
+                audioLanguages = " ja, , en, ",
+                manualSubSync = -50
+            )
+        )
         assertEquals(listOf("-m", "muxtools_styx", "--json", "mux"), args.subList(1, 5))
-        for (flag in listOf("--donor", "--fill-audio", "--keep-subs-missing-languages", "--fix-tags",
+        for (flag in listOf(
+            "--donor", "--fill-audio", "--keep-subs-missing-languages", "--fix-tags",
             "--normalize-track-names", "--remove-unnecessary", "--restyle-subs", "--tpp",
-            "--sub-sync=-50", "--supplemental-info", "--donor-supplemental-info")) assertTrue(flag in args, flag)
+            "--sub-sync=-50", "--supplemental-info", "--donor-supplemental-info"
+        )) assertTrue(flag in args, flag)
         assertEquals(targetFolder, args[args.indexOf("--supplemental-info") + 1])
         assertEquals(donorFolder, args[args.indexOf("--donor-supplemental-info") + 1])
         assertFalse("--keep-audio" in args)
@@ -106,12 +121,18 @@ class ProcessingTests {
             assertEquals(output, readProcessingOutput(resultJson, stage))
             assertEquals(output, readProcessingOutput("[23:48:57] DEBUG muxtools | Mux: Done\n$resultJson\n", stage))
             assertFails { readProcessingOutput("$resultJson\ninvalid-final-result", stage) }
-            for (result in listOf("invalid", "{}", "{\"output\":\"relative.mkv\"}",
+            for (result in listOf(
+                "invalid",
+                "{}",
+                "{\"output\":\"relative.mkv\"}",
                 json.encodeToString(mapOf("output" to File(stage, "missing.mkv").absolutePath)),
-                json.encodeToString(mapOf("output" to File(stage, "result.json").apply { writeText("{}")} .absolutePath)))) {
+                json.encodeToString(mapOf("output" to File(stage, "result.json").apply { writeText("{}") }.absolutePath))
+            )) {
                 assertFails { readProcessingOutput(result, stage) }
             }
-        } finally { stage.deleteRecursively() }
+        } finally {
+            stage.deleteRecursively()
+        }
     }
 
     @Test
@@ -128,6 +149,8 @@ class ProcessingTests {
             assertFails { runProcessingCommand(listOf("sh", "-c", "echo '{}'; exit 0"), stage, File(stage, "log")) }
             assertEquals("target", target.readText())
             assertEquals("donor", donor.readText())
-        } finally { stage.deleteRecursively() }
+        } finally {
+            stage.deleteRecursively()
+        }
     }
 }

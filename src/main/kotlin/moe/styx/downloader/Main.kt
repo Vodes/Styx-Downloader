@@ -39,11 +39,16 @@ fun DownloaderConfig.createTorrentClient(): TorrentClient? {
     }
     val client = when (torrentConfig.clientType.trim().lowercase()) {
         "flood" -> FloodClient(torrentConfig.clientURL, torrentConfig.clientUser, torrentConfig.clientPass)
+
         "transmission" -> TransmissionClient(torrentConfig.clientURL, torrentConfig.clientUser, torrentConfig.clientPass)
+
         "qbittorrent" -> QBittorrentClient(
-            torrentConfig.clientURL, torrentConfig.clientUser, torrentConfig.clientPass,
+            torrentConfig.clientURL,
+            torrentConfig.clientUser,
+            torrentConfig.clientPass,
             listOf(rssConfig.tempDir, rssConfig.seedDir),
         )
+
         else -> null
     }
     if (client == null)

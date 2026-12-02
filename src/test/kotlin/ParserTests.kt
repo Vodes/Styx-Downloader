@@ -66,7 +66,9 @@ class ParserTests {
         )
 
         // Below here are worst case scenarios
-        parseMetadata("KONOSUBA.-Gods.blessing.on.this.wonderful.world!.S03E11.Gods.Blessings.for.These.Unchanging.Days!.1080p.CR.WEB-DL.DUAL.AAC2.0.H.264.MSubs-ToonsHub.mkv").assertResult(
+        parseMetadata(
+            "KONOSUBA.-Gods.blessing.on.this.wonderful.world!.S03E11.Gods.Blessings.for.These.Unchanging.Days!.1080p.CR.WEB-DL.DUAL.AAC2.0.H.264.MSubs-ToonsHub.mkv"
+        ).assertResult(
             "ToonsHub",
             "11",
             "03",
@@ -132,7 +134,7 @@ class ParserTests {
         version: String? = null,
         isFTP: Boolean = false,
     ) {
-        if(!isFTP)
+        if (!isFTP)
             assertEquals(group, this.group)
         assertEquals(episode, this.episode)
         assertEquals(season, this.season)

@@ -62,7 +62,7 @@ object RSSHandler {
                     }.onFailure {
                         Log.e("RSSHandler::checkUsenetFeeds", it) { "Failed to check feed '$urlNoKeys'!" }
                     }.getOrNull()?.also {
-                        if(it.isEmpty())
+                        if (it.isEmpty())
                             Log.d(source = "RSSHandler::checkUsenetFeeds") { "No items found in feed '$urlNoKeys'" }
                     } ?: emptyList()
                     for ((item, _) in results.filter { it.second is ParseResult.OK }) {
@@ -103,7 +103,7 @@ object RSSHandler {
                     }.onFailure {
                         Log.e("RSSHandler::checkTorrentFeeds", it) { "Failed to check feed '$urlNoKeys'!" }
                     }.getOrNull()?.also {
-                        if(it.isEmpty())
+                        if (it.isEmpty())
                             Log.d(source = "RSSHandler::checkTorrentFeeds") { "No items found in feed '$urlNoKeys'" }
                     } ?: emptyList()
                     for ((item, parseResult) in results.filter { it.second is ParseResult.OK }) {
@@ -117,7 +117,9 @@ object RSSHandler {
                             if (result.option.keepSeeding) downloaderConfig.rssConfig.seedDir else downloaderConfig.rssConfig.tempDir
                         )
                         if (torrent == null) {
-                            Log.e("RSSHandler for Feed: $urlNoKeys") { "Could not add torrent with URL: ${removeKeysFromURL(torrentUrl)}\nPost: ${item.getPostURL()}" }
+                            Log.e("RSSHandler for Feed: $urlNoKeys") {
+                                "Could not add torrent with URL: ${removeKeysFromURL(torrentUrl)}\nPost: ${item.getPostURL()}"
+                            }
                             delay(oneMinute)
                             continue
                         }
@@ -215,12 +217,10 @@ data class FeedItem(
         return time.toEpochSecond()
     }
 
-    fun getPostURL(): String {
-        return if (guid.isNotBlank() && RegexCollection.generalURLRegex.containsMatchIn(guid))
-            RegexCollection.generalURLRegex.matchEntire(guid)?.groups?.get(0)?.value ?: ""
-        else
-            this.link
-    }
+    fun getPostURL(): String = if (guid.isNotBlank() && RegexCollection.generalURLRegex.containsMatchIn(guid))
+        RegexCollection.generalURLRegex.matchEntire(guid)?.groups?.get(0)?.value ?: ""
+    else
+        this.link
 
     fun getNZBURL(): String? {
         val nzbEnclosure = enclosures.find { it.type.contains("x-nzb", true) }
@@ -253,17 +253,15 @@ data class FeedItem(
     }
 
     companion object {
-        fun ofItem(item: Item): FeedItem {
-            return FeedItem(
-                item.title.orElse(""),
-                item.author.orElse(""),
-                item.categories.firstOrNull() ?: "",
-                item.description.orElse(""),
-                item.guid.orElse(""),
-                item.link.orElse(""),
-                item.pubDate.orElse(""),
-                item.enclosures
-            )
-        }
+        fun ofItem(item: Item): FeedItem = FeedItem(
+            item.title.orElse(""),
+            item.author.orElse(""),
+            item.categories.firstOrNull() ?: "",
+            item.description.orElse(""),
+            item.guid.orElse(""),
+            item.link.orElse(""),
+            item.pubDate.orElse(""),
+            item.enclosures
+        )
     }
 }

@@ -69,8 +69,8 @@ class TransmissionClient(private var url: String, user: String, pass: String) : 
                     val torrentObject = element.jsonObject
                     val isFinished =
                         (torrentObject["percentDone"]?.jsonPrimitive?.double ?: 0.0) >= 1.0 &&
-                                torrentObject["error"]?.jsonPrimitive?.intOrNull == 0 &&
-                                torrentObject["status"]?.jsonPrimitive?.intOrNull in arrayOf(0, 6)
+                            torrentObject["error"]?.jsonPrimitive?.intOrNull == 0 &&
+                            torrentObject["status"]?.jsonPrimitive?.intOrNull in arrayOf(0, 6)
                     Torrent(
                         torrentObject["name"]?.jsonPrimitive?.content!!,
                         torrentObject["hashString"]?.jsonPrimitive?.content!!,
@@ -90,7 +90,9 @@ class TransmissionClient(private var url: String, user: String, pass: String) : 
             val requestBody = json.encodeToString(
                 Transmission.AddRequest(
                     torrent = Transmission.AddRequestTorrent(
-                        torrentURL, destinationDir, !start
+                        torrentURL,
+                        destinationDir,
+                        !start
                     )
                 )
             )

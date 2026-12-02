@@ -9,6 +9,16 @@ plugins {
     id("com.gradleup.shadow") version "9.6.1"
     id("com.github.gmazzo.buildconfig") version "6.1.2"
     id("io.github.klahap.dotenv") version "1.1.3"
+    id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
+}
+
+ktlint {
+    version.set("1.8.0")
+    filter {
+        exclude { element ->
+            element.file.invariantSeparatorsPath.contains("/build/generated/")
+        }
+    }
 }
 
 group = "moe.styx"

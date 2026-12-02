@@ -17,13 +17,13 @@ class LimitedOutputStream(private val file: File, private val targetSize: Long, 
     private var prevSize: Long = 0
     private var currentSize: Long = 0
     private val rateLimiter = RateLimiter.create(rateLimit)
-    
+
     override fun close() {
         done = true
         super.close()
     }
 
-    //TODO: Figure out some smart way to ratelimit without adding another dependency
+    // TODO: Figure out some smart way to ratelimit without adding another dependency
     override fun write(b: ByteArray, off: Int, len: Int) {
         currentSize += len
         if (firstWrite) {

@@ -56,7 +56,6 @@ class IRCClient(private val server: String, private val channels: List<String>) 
         }
     }
 
-
     override fun onFinger(sourceNick: String?, sourceLogin: String?, sourceHostname: String?, target: String?) {
         // Why does this exist?
     }
@@ -78,10 +77,13 @@ class IRCClient(private val server: String, private val channels: List<String>) 
         val tempDir = File(UnifiedConfig.configFile.parentFile, "Temp-XDCC-Downloads")
         tempDir.mkdirs()
         Log.i(logSource) { "Downloading File '${transfer.file.name}' from '${transfer.nick}'" }
-        transfer.receive(File(tempDir, transfer.file.name).also {
-            if (it.exists())
-                it.delete()
-        }, false)
+        transfer.receive(
+            File(tempDir, transfer.file.name).also {
+                if (it.exists())
+                    it.delete()
+            },
+            false
+        )
     }
 
     override fun onFileTransferFinished(transfer: DccFileTransfer, e: Exception?) {

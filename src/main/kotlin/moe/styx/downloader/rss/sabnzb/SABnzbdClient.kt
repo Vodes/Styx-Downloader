@@ -28,7 +28,6 @@ class SABnzbdClient(private var url: String, val apiKey: String) {
     val successItems = mutableListOf<NZBQueueItem>()
     val potentiallyDead = mutableListOf<NZBQueueItem>()
 
-
     init {
         url = url.removeSuffix("/")
         if (!url.contains("/sabnzbd")) {
@@ -118,7 +117,9 @@ class SABnzbdClient(private var url: String, val apiKey: String) {
                             removeFromDownloading.add(item)
                             potentiallyDead.add(item)
                             Log.i("SABnzbdClient for: $url") {
-                                "Potentially dead (retry failed) NZB added to ignorelist: ${item.feedItem.title}\n\tURL: ${removeKeysFromURL(item.nzbURL)}\n\tPost: ${item.feedItem.getPostURL()}"
+                                "Potentially dead (retry failed) NZB added to ignorelist: ${item.feedItem.title}\n\tURL: ${removeKeysFromURL(
+                                    item.nzbURL
+                                )}\n\tPost: ${item.feedItem.getPostURL()}"
                             }
                         }
                     }
@@ -330,12 +331,19 @@ class SABnzbdClient(private var url: String, val apiKey: String) {
             URLDecoder.decode(sanitizedURL.split("/").last(), Charsets.UTF_8)
         }
         val nzbFile: ByteArray = nzbResponse.body()
-        val response = httpClient.submitFormWithBinaryData(url = url, formData {
-            append("name", nzbFile, Headers.build {
-                append(HttpHeaders.ContentType, "application/x-nzb")
-                append(HttpHeaders.ContentDisposition, "filename=\"$nzbName\"")
-            })
-        }) {
+        val response = httpClient.submitFormWithBinaryData(
+            url = url,
+            formData {
+                append(
+                    "name",
+                    nzbFile,
+                    Headers.build {
+                        append(HttpHeaders.ContentType, "application/x-nzb")
+                        append(HttpHeaders.ContentDisposition, "filename=\"$nzbName\"")
+                    }
+                )
+            }
+        ) {
             url {
                 parameters.append("apikey", apiKey)
                 parameters.append("mode", "addfile")
@@ -345,7 +353,7 @@ class SABnzbdClient(private var url: String, val apiKey: String) {
         val result = response.status.isSuccess()
         if (!result) {
             val body = response.bodyAsText()
-            Log.e("SABnzbdClient for: $url") { "Failed to add NZB via file!\n\n${body}" }
+            Log.e("SABnzbdClient for: $url") { "Failed to add NZB via file!\n\n$body" }
         } else {
             val now = currentUnixSeconds()
             val body = json.decodeFromString<SabApi.NZBAddResponse>(response.bodyAsText())
@@ -368,7 +376,7 @@ class SABnzbdClient(private var url: String, val apiKey: String) {
         val result = response.status.isSuccess()
         if (!result) {
             val body = response.bodyAsText()
-            Log.e("SABnzbdClient for: $url") { "Failed to add NZB via URL!\n\n${body}" }
+            Log.e("SABnzbdClient for: $url") { "Failed to add NZB via URL!\n\n$body" }
         } else {
             val now = currentUnixSeconds()
             val body = json.decodeFromString<SabApi.NZBAddResponse>(response.bodyAsText())

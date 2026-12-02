@@ -73,8 +73,10 @@ fun handleFile(file: File, parentDir: String?, target: DownloaderTarget, option:
                 supplementalInfo = parentDir,
                 donorSupplementalInfo = previous?.originalParentFolder,
             )
-            logFile.writeText("Target: ${file.absolutePath}\nDonor: ${donor?.absolutePath}\n" +
-                "ProcessingOptions:\n${processing?.let { toml.encodeToString(it) }}\n\n")
+            logFile.writeText(
+                "Target: ${file.absolutePath}\nDonor: ${donor?.absolutePath}\n" +
+                    "ProcessingOptions:\n${processing?.let { toml.encodeToString(it) }}\n\n"
+            )
             val muxedFile = runProcessingCommand(commands, stage, logFile)
             output = File(outDir, muxedFile.name.toFileSystemCompliantName())
             Files.move(muxedFile.toPath(), output.toPath(), StandardCopyOption.REPLACE_EXISTING)
@@ -199,7 +201,7 @@ fun String.fillTokens(
     }
 
     var group = anitomyResults.group
-    if(anitomyResults.isLikelyFtpRelease)
+    if (anitomyResults.isLikelyFtpRelease)
         group = "GerFTP"
 
     if (option.processingOptions?.needsMuxtools() == true) {
@@ -238,4 +240,3 @@ private fun File.setTitleAndFixMeta(title: String?): Boolean {
     return ProcessBuilder(commands).redirectError(ProcessBuilder.Redirect.INHERIT).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
         .waitFor() == 0
 }
-

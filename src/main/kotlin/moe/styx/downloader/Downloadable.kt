@@ -88,9 +88,11 @@ fun List<DownloaderTarget>.matchesAny(
     return null
 }
 
-fun List<DownloaderTarget>.getExistingOptionPriority(toMatch: String?, parentDir: String?): Int {
-    return matchesAny(toMatch, parentDir, false)?.second?.priority ?: -1
-}
+fun List<DownloaderTarget>.getExistingOptionPriority(toMatch: String?, parentDir: String?): Int = matchesAny(
+    toMatch,
+    parentDir,
+    false
+)?.second?.priority ?: -1
 
 fun DownloadableOption.getDownloadDecision(
     version: Int,
@@ -136,16 +138,15 @@ fun DownloadableOption.matchesTokens(toMatch: String, rss: Boolean = false): Boo
     return activeGroups.all { it.matchesTokenGroup(toMatch) }
 }
 
-fun DownloadableOption.matchesParentFolder(parentDir: String?): Boolean {
-    return if (this.ignoreParentFolder || this.source != SourceType.FTP || parentDir == null)
-        true
-    else
-        this.sourcePath?.contains(parentDir, true) == true
-}
+fun DownloadableOption.matchesParentFolder(parentDir: String?): Boolean = if (this.ignoreParentFolder || this.source != SourceType.FTP ||
+    parentDir == null
+)
+    true
+else
+    this.sourcePath?.contains(parentDir, true) == true
 
-fun TokenGroup.matchesTarget(rss: Boolean): Boolean {
-    return target == TokenTarget.BOTH || (rss && target == TokenTarget.RSS) || (!rss && target == TokenTarget.FILE)
-}
+fun TokenGroup.matchesTarget(rss: Boolean): Boolean =
+    target == TokenTarget.BOTH || (rss && target == TokenTarget.RSS) || (!rss && target == TokenTarget.FILE)
 
 fun TokenGroup.matchesTokenGroup(toMatch: String): Boolean {
     if (tokens.isEmpty())
@@ -154,6 +155,7 @@ fun TokenGroup.matchesTokenGroup(toMatch: String): Boolean {
     val matches = tokens.map { token ->
         when (method) {
             TokenMatchMethod.CONTAINS -> toMatch.contains(token, true)
+
             TokenMatchMethod.REGEX -> runCatching {
                 token.toRegex(RegexOption.IGNORE_CASE).find(toMatch) != null
             }.onFailure { it.printStackTrace() }.getOrDefault(false)

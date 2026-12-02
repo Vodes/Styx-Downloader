@@ -49,4 +49,3 @@ object Transmission {
     @Serializable
     data class StopRequestArgs(@SerialName("ids") val hashes: List<String>)
 }
-

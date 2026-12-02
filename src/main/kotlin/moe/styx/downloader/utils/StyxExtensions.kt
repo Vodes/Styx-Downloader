@@ -10,9 +10,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 
-infix fun DownloadableOption.parentIn(list: List<DownloaderTarget>): DownloaderTarget {
-    return list.find { it.options.find { opt -> opt == this } != null }!!
-}
+infix fun DownloadableOption.parentIn(list: List<DownloaderTarget>): DownloaderTarget = list.find { it.options.find { opt -> opt == this } != null }!!
 
 /**
  * We only want to get each RSS feed once, so we map it to Feed and Options that use the feed
@@ -27,16 +25,14 @@ fun List<DownloaderTarget>.getFTPOptions(): List<DownloadableOption> {
     return options.filter { !it.sourcePath.isNullOrBlank() && it.source == SourceType.FTP }
 }
 
-fun ScheduleWeekday.dayOfWeek(): DayOfWeek {
-    return when (this) {
-        ScheduleWeekday.MONDAY -> DayOfWeek.MONDAY
-        ScheduleWeekday.TUESDAY -> DayOfWeek.TUESDAY
-        ScheduleWeekday.WEDNESDAY -> DayOfWeek.WEDNESDAY
-        ScheduleWeekday.THURSDAY -> DayOfWeek.THURSDAY
-        ScheduleWeekday.FRIDAY -> DayOfWeek.FRIDAY
-        ScheduleWeekday.SATURDAY -> DayOfWeek.SATURDAY
-        else -> DayOfWeek.SUNDAY
-    }
+fun ScheduleWeekday.dayOfWeek(): DayOfWeek = when (this) {
+    ScheduleWeekday.MONDAY -> DayOfWeek.MONDAY
+    ScheduleWeekday.TUESDAY -> DayOfWeek.TUESDAY
+    ScheduleWeekday.WEDNESDAY -> DayOfWeek.WEDNESDAY
+    ScheduleWeekday.THURSDAY -> DayOfWeek.THURSDAY
+    ScheduleWeekday.FRIDAY -> DayOfWeek.FRIDAY
+    ScheduleWeekday.SATURDAY -> DayOfWeek.SATURDAY
+    else -> DayOfWeek.SUNDAY
 }
 
 fun MediaSchedule.getTargetTime(): LocalDateTime {
@@ -52,25 +48,23 @@ fun MediaSchedule.getTargetTime(): LocalDateTime {
     return target.atZone(ZoneId.of("Europe/Berlin")).withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime()
 }
 
-fun ProcessingOptions.needsMuxtools(): Boolean {
-    return arrayOf(
-        this.keepAudioOfPrevious,
-        this.keepVideoOfPrevious,
-        this.keepBetterAudio,
-        this.keepSubsOfPrevious,
-        this.keepSubsMissingLanguages,
-        this.keepNonEnglish,
-        this.removeNewSubs,
-        this.manualSubSync != 0L,
-        this.manualAudioSync != 0L,
-        this.restyleSubs,
-        this.tppSubs,
-        this.fillAudioOfPrevious,
-        this.removeUnnecessary,
-        this.fixTagging,
-        this.normalizeTrackNames
-    ).any { it }
-}
+fun ProcessingOptions.needsMuxtools(): Boolean = arrayOf(
+    this.keepAudioOfPrevious,
+    this.keepVideoOfPrevious,
+    this.keepBetterAudio,
+    this.keepSubsOfPrevious,
+    this.keepSubsMissingLanguages,
+    this.keepNonEnglish,
+    this.removeNewSubs,
+    this.manualSubSync != 0L,
+    this.manualAudioSync != 0L,
+    this.restyleSubs,
+    this.tppSubs,
+    this.fillAudioOfPrevious,
+    this.removeUnnecessary,
+    this.fixTagging,
+    this.normalizeTrackNames
+).any { it }
 
 fun Image.getURL(): String {
     return if (hasWEBP?.toBoolean() == true) {

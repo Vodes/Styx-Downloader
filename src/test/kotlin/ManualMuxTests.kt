@@ -84,7 +84,13 @@ class ManualMuxTests {
 
         val batchIgnoreSeason = buildManualMuxCommand(
             python,
-            ManualMuxRequest(mode = ManualMuxMode.BATCH, targetPath = File("targets"), donorPath = File("donors"), outDir = outDir, ignoreSeason = true),
+            ManualMuxRequest(
+                mode = ManualMuxMode.BATCH,
+                targetPath = File("targets"),
+                donorPath = File("donors"),
+                outDir = outDir,
+                ignoreSeason = true
+            ),
         )
         assertTrue("--ignore-season" in batchIgnoreSeason)
     }
@@ -120,7 +126,10 @@ class ManualMuxTests {
             buildManualMuxCommand(python, ManualMuxRequest(mode = ManualMuxMode.BATCH, targetPath = target, outDir = outDir, donorSeason = 1))
         }
         assertFailsWith<IllegalArgumentException> {
-            buildManualMuxCommand(python, ManualMuxRequest(mode = ManualMuxMode.BATCH, targetPath = target, donorPath = donor, outDir = outDir, donorSeason = -1))
+            buildManualMuxCommand(
+                python,
+                ManualMuxRequest(mode = ManualMuxMode.BATCH, targetPath = target, donorPath = donor, outDir = outDir, donorSeason = -1)
+            )
         }
         assertFailsWith<IllegalArgumentException> {
             buildManualMuxCommand(python, ManualMuxRequest(mode = ManualMuxMode.BATCH, targetPath = target, outDir = outDir, targetSeason = -1))
@@ -128,7 +137,14 @@ class ManualMuxTests {
         assertFailsWith<IllegalArgumentException> {
             buildManualMuxCommand(
                 python,
-                ManualMuxRequest(mode = ManualMuxMode.BATCH, targetPath = target, donorPath = donor, outDir = outDir, targetSeason = 1, ignoreSeason = true),
+                ManualMuxRequest(
+                    mode = ManualMuxMode.BATCH,
+                    targetPath = target,
+                    donorPath = donor,
+                    outDir = outDir,
+                    targetSeason = 1,
+                    ignoreSeason = true
+                ),
             )
         }
     }
@@ -159,11 +175,13 @@ class ManualMuxTests {
         assertEquals(1, preflight.plans.size)
         assertEquals(listOf("/out/Show - 01.mkv"), preflight.outputCollisions)
 
-        val progress = parseProgressLine("""{"progress":{"event":"episode_done","index":1,"total":12,"episode":"01","output":"/out/Show - 01.mkv"}}""")
+        val progress =
+            parseProgressLine("""{"progress":{"event":"episode_done","index":1,"total":12,"episode":"01","output":"/out/Show - 01.mkv"}}""")
         assertEquals("episode_done", progress?.event)
         assertNull(parseProgressLine("INFO muxtools | plain log"))
 
-        val err = parseErrorLine("""{"error":{"code":"BatchValidationError","message":"unmatched","preflight":{"unmatched_targets":["/in/ep02.mkv"]}}}""")
+        val err =
+            parseErrorLine("""{"error":{"code":"BatchValidationError","message":"unmatched","preflight":{"unmatched_targets":["/in/ep02.mkv"]}}}""")
         assertEquals("BatchValidationError", err?.code)
         assertEquals(listOf("/in/ep02.mkv"), err?.preflight?.unmatchedTargets)
         assertNull(parseErrorLine("plain stderr"))

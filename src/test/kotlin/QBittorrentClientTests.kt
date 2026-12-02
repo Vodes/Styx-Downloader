@@ -152,6 +152,7 @@ class QBittorrentClientTests {
                     assertSessionHeaders(request)
                     response(body = "v5.3.0")
                 }
+
                 else -> error("unexpected ${request.method} ${request.url}")
             }
         }.use { server ->
@@ -172,10 +173,12 @@ class QBittorrentClientTests {
             MockQBit { request ->
                 when (request.url.encodedPath) {
                     "/api/v2/auth/login" -> response(loginStatus, loginBody)
+
                     "/api/v2/app/version" -> {
                         assertSessionHeaders(request)
                         response(body = version ?: error("version must not be queried"))
                     }
+
                     else -> error("unexpected ${request.method} ${request.url}")
                 }
             }.use { server ->
@@ -203,6 +206,7 @@ class QBittorrentClientTests {
                     }
 
                     "/api/v2/app/version" -> response(body = "4.6.0")
+
                     else -> error("unexpected ${request.method} ${request.url}")
                 }
             }.use { server ->
@@ -217,6 +221,7 @@ class QBittorrentClientTests {
         MockQBit { request ->
             when (request.url.encodedPath) {
                 "/api/v2/torrents/info" -> response(HttpStatusCode.Unauthorized)
+
                 "/api/v2/auth/login" -> {
                     failedLoginCalls++
                     response(body = "Fails.")
@@ -304,7 +309,9 @@ class QBittorrentClientTests {
                 MockQBit { request ->
                     when (request.url.encodedPath) {
                         "/api/v2/auth/login" -> response(body = "Ok.", cookie = "SID=add; Path=/")
+
                         "/api/v2/app/version" -> response(body = version)
+
                         "/api/v2/torrents/add" -> {
                             val form = assertFormRequest(request, "/api/v2/torrents/add")
                             val requestTag = form["tags"] ?: error("missing staging tag")
@@ -334,7 +341,15 @@ class QBittorrentClientTests {
                                     body = "[${
                                         infoItem("unrelated", "e".repeat(40), 20, "other", state = "uploading", progress = 1.0, amountLeft = 0)
                                     },${
-                                        infoItem("matched", "f".repeat(40), 10, " $requestTag, other ", state = "uploading", progress = 1.0, amountLeft = 0)
+                                        infoItem(
+                                            "matched",
+                                            "f".repeat(40),
+                                            10,
+                                            " $requestTag, other ",
+                                            state = "uploading",
+                                            progress = 1.0,
+                                            amountLeft = 0
+                                        )
                                     }]",
                                 )
                             }
@@ -368,7 +383,9 @@ class QBittorrentClientTests {
                 handler = { request ->
                     when (request.url.encodedPath) {
                         "/api/v2/auth/login" -> response(body = "Ok.")
+
                         "/api/v2/app/version" -> response(body = "5.3.0")
+
                         "/api/v2/torrents/add" -> {
                             generatedTag = assertFormRequest(request, "/api/v2/torrents/add")["tags"]
                             response(body = "Ok.")
@@ -413,7 +430,9 @@ class QBittorrentClientTests {
             MockQBit { request ->
                 when (request.url.encodedPath) {
                     "/api/v2/auth/login" -> response(body = "Ok.")
+
                     "/api/v2/app/version" -> response(body = "5.3.0")
+
                     "/api/v2/torrents/add" -> {
                         tag = assertFormRequest(request, "/api/v2/torrents/add")["tags"]
                         addResponse
@@ -441,7 +460,9 @@ class QBittorrentClientTests {
                     }
 
                     "/api/v2/app/version" -> response(body = "5.3.0")
+
                     "/api/v2/torrents/add" -> failure
+
                     else -> error("unexpected ${request.method} ${request.url}")
                 }
             }.use { server ->
@@ -461,7 +482,9 @@ class QBittorrentClientTests {
                 handler = { request ->
                     when (request.url.encodedPath) {
                         "/api/v2/auth/login" -> response(body = "Ok.")
+
                         "/api/v2/app/version" -> response(body = "5.3.0")
+
                         "/api/v2/torrents/add" -> {
                             addCalls++
                             val form = assertFormRequest(request, "/api/v2/torrents/add")
@@ -506,7 +529,9 @@ class QBittorrentClientTests {
                 handler = { request ->
                     when (request.url.encodedPath) {
                         "/api/v2/auth/login" -> response(body = "Ok.")
+
                         "/api/v2/app/version" -> response(body = "5.3.0")
+
                         "/api/v2/torrents/add" -> {
                             generatedTag = assertFormRequest(request, "/api/v2/torrents/add")["tags"]
                             response(body = "Ok.")
@@ -557,7 +582,7 @@ class QBittorrentClientTests {
                 "/api/v2/auth/login" -> response(body = "Ok.")
                 "/api/v2/app/version" -> response(body = "5.3.0")
                 addPath -> response(body = "Ok.")
-                "/api/v2/torrents/info" -> response(body = "[${infoItem("duplicate", "2".repeat(40), 1, "not-styx")}]" )
+                "/api/v2/torrents/info" -> response(body = "[${infoItem("duplicate", "2".repeat(40), 1, "not-styx")}]")
                 "/api/v2/torrents/delete", "/api/v2/torrents/setTags" -> error("must not mutate an uncorrelated torrent")
                 else -> error("unexpected ${request.method} ${request.url}")
             }
@@ -575,7 +600,9 @@ class QBittorrentClientTests {
         MockQBit { request ->
             when (request.url.encodedPath) {
                 "/api/v2/auth/login" -> response(body = "Ok.")
+
                 "/api/v2/app/version" -> response(body = "5.3.0")
+
                 "/api/v2/torrents/add" -> {
                     addCalls++
                     val form = assertFormRequest(request, "/api/v2/torrents/add")
@@ -614,7 +641,9 @@ class QBittorrentClientTests {
         MockQBit { request ->
             when (request.url.encodedPath) {
                 "/api/v2/auth/login" -> response(body = "Ok.")
+
                 "/api/v2/app/version" -> response(body = "5.3.0")
+
                 "/api/v2/torrents/add" -> {
                     addCalls++
                     originalTag = assertFormRequest(request, "/api/v2/torrents/add")["tags"]
@@ -649,7 +678,9 @@ class QBittorrentClientTests {
         MockQBit { request ->
             when (request.url.encodedPath) {
                 "/api/v2/auth/login" -> response(body = "Ok.")
+
                 "/api/v2/app/version" -> response(body = "5.3.0")
+
                 "/api/v2/torrents/add" -> {
                     addCalls++
                     val tag = assertFormRequest(request, "/api/v2/torrents/add")["tags"] ?: error("missing tag")
@@ -703,7 +734,9 @@ class QBittorrentClientTests {
             MockQBit { request ->
                 when (request.url.encodedPath) {
                     "/api/v2/auth/login" -> response(body = "Ok.")
+
                     "/api/v2/app/version" -> response(body = "5.3.0")
+
                     "/api/v2/torrents/delete" -> {
                         deleteForm = assertFormRequest(request, "/api/v2/torrents/delete")
                         response(status)

@@ -50,7 +50,8 @@ class FloodClient(private var url: String, user: String, pass: String) : Torrent
                         entry.key.removeSuffix("\"").removePrefix("\""),
                         values["dateAdded"]?.jsonPrimitive?.content!!.toLong(),
                         values["tags"]!!.jsonArray.map { it.jsonPrimitive.content },
-                        values["status"]!!.jsonArray.map { it.jsonPrimitive.content })
+                        values["status"]!!.jsonArray.map { it.jsonPrimitive.content }
+                    )
                 }
             )
         }
@@ -63,13 +64,19 @@ class FloodClient(private var url: String, user: String, pass: String) : Torrent
             val response = attemptRequest {
                 httpClient.post("$url${FloodEndpoint.TORRENT_ADD_URL}") {
                     setGenericJsonBody {
-                        put("urls", buildJsonArray {
-                            add(torrentURL)
-                        })
-                        put("tags", buildJsonArray {
-                            add("styx")
-                            add(tag)
-                        })
+                        put(
+                            "urls",
+                            buildJsonArray {
+                                add(torrentURL)
+                            }
+                        )
+                        put(
+                            "tags",
+                            buildJsonArray {
+                                add("styx")
+                                add(tag)
+                            }
+                        )
                         put("destination", destinationDir)
                         put("start", start)
                     }
@@ -81,7 +88,6 @@ class FloodClient(private var url: String, user: String, pass: String) : Torrent
                     if (this != null)
                         setTags(this.hash, "styx")
                 }
-
             }
             return@runBlocking null
         } catch (ex: Exception) {
@@ -123,7 +129,6 @@ class FloodClient(private var url: String, user: String, pass: String) : Torrent
         }
         return@runBlocking false
     }
-
 }
 
 enum class FloodEndpoint(private val endpoint: String) {
@@ -137,7 +142,5 @@ enum class FloodEndpoint(private val endpoint: String) {
     TORRENT_ADD_URL("/api/torrents/add-urls"),
     TORRENT_ADD_FILE("/api/torrents/add-files");
 
-    override fun toString(): String {
-        return this.endpoint
-    }
+    override fun toString(): String = this.endpoint
 }

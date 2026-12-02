@@ -16,7 +16,15 @@ internal data class QBittorrentTorrent(
 ) {
     fun toTorrent(): Torrent {
         val complete = progress >= 1.0 && amountLeft == 0L && state in completedStates
-        return Torrent(name, hash, added, tags.split(',').map { it.trim() }.filter { it.isNotEmpty() }, if (complete) listOf("complete") else emptyList())
+        return Torrent(
+            name,
+            hash,
+            added,
+            tags.split(',').map {
+                it.trim()
+            }.filter { it.isNotEmpty() },
+            if (complete) listOf("complete") else emptyList()
+        )
     }
 
     companion object {

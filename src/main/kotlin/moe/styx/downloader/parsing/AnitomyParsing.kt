@@ -7,7 +7,6 @@ import moe.styx.downloader.utils.RegexCollection
 import pw.vodes.anitomy.Element
 import pw.vodes.anitomy.ElementKind
 import java.text.DecimalFormat
-
 import pw.vodes.anitomy.parse as anitomyParse
 
 typealias AnitomyResults = List<Element>
@@ -29,14 +28,22 @@ val AnitomyResults.group: String?
 
 val AnitomyResults.isLikelyFtpRelease: Boolean
     get() {
-        return if(!group.isNullOrBlank())
+        return if (!group.isNullOrBlank())
             group.equalsAny("JapDub", "GerJapDub", "JapGerDub", "E-AC-3", "EAC3", "EAC-3", "GerEngSub", "GerSub", "EngSub")
         else
             this
-                .filter { it.kind in arrayOf(ElementKind.AUDIO_TERM, ElementKind.VIDEO_TERM, ElementKind.SUBTITLES, ElementKind.OTHER, ElementKind.RELEASE_INFORMATION) }
+                .filter {
+                    it.kind in
+                        arrayOf(
+                            ElementKind.AUDIO_TERM,
+                            ElementKind.VIDEO_TERM,
+                            ElementKind.SUBTITLES,
+                            ElementKind.OTHER,
+                            ElementKind.RELEASE_INFORMATION
+                        )
+                }
                 .any { it.value.equalsAny("JapDub", "EngSub", "GerSub", "GerJapDub", "JapGerDub", "GerEngSub") }
     }
-
 
 fun parseMetadata(toParse: String): AnitomyResults {
     var adjusted = toParse

@@ -55,7 +55,9 @@ object FTPHandler {
                     }
                     if (!option.ftpConnectionString.isNullOrBlank()) {
                         client = runCatching { FTPClient.fromConnectionString(option.ftpConnectionString!!).connect()!! }.onFailure {
-                            Log.e("FTPHandler::start") { "Could not initialize custom FTPClient with connectionstring: ${option.ftpConnectionString}" }
+                            Log.e("FTPHandler::start") {
+                                "Could not initialize custom FTPClient with connectionstring: ${option.ftpConnectionString}"
+                            }
                         }.getOrNull() ?: continue
                     }
                     val results =

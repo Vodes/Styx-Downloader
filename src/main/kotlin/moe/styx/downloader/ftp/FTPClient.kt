@@ -19,7 +19,6 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicBoolean
-
 import org.apache.commons.net.ftp.FTPClient as FTPC
 import org.apache.commons.net.ftp.FTPSClient as FTPSC
 
@@ -114,7 +113,7 @@ class FTPClient(
 
     fun connect(): FTPClient? {
         val config = FTPClientConfig()
-        config.serverTimeZoneId = "Europe/Berlin" //TODO: Make the user able to configure that somehow
+        config.serverTimeZoneId = "Europe/Berlin" // TODO: Make the user able to configure that somehow
         client.controlEncoding = "UTF-8"
         client.connectTimeout = 15_000
         client.defaultTimeout = 30_000

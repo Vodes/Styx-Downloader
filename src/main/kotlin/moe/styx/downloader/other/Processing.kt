@@ -28,11 +28,14 @@ internal fun ProcessingOptions.effectiveProcessing(hasDonor: Boolean): Effective
         if (manualAudioSync != 0L) add("audio delay")
         if (manualSubSync != 0L) add("subtitle delay")
     }
-    return EffectiveProcessing(copy(
-        keepVideoOfPrevious = false, keepAudioOfPrevious = false, fillAudioOfPrevious = false,
-        keepSubsOfPrevious = false, keepSubsMissingLanguages = false, keepNonEnglish = false,
-        removeNewSubs = false, manualAudioSync = 0, manualSubSync = 0,
-    ), skipped)
+    return EffectiveProcessing(
+        copy(
+            keepVideoOfPrevious = false, keepAudioOfPrevious = false, fillAudioOfPrevious = false,
+            keepSubsOfPrevious = false, keepSubsMissingLanguages = false, keepNonEnglish = false,
+            removeNewSubs = false, manualAudioSync = 0, manualSubSync = 0,
+        ),
+        skipped
+    )
 }
 
 internal fun ProcessingOptions.usesDonor(): Boolean = keepVideoOfPrevious || keepAudioOfPrevious || fillAudioOfPrevious ||
@@ -42,13 +45,25 @@ internal fun ProcessingOptions.usesDonor(): Boolean = keepVideoOfPrevious || kee
 internal fun hasMuxtoolsTokens(template: String): Boolean = Regex("\\$[^$]+\\$").containsMatchIn(template)
 
 internal fun buildProcessingCommand(
-    python: File, target: File, donor: File?, options: ProcessingOptions,
-    stage: File, name: String, title: String, episode: String, show: String,
-    supplementalInfo: String? = null, donorSupplementalInfo: String? = null,
+    python: File,
+    target: File,
+    donor: File?,
+    options: ProcessingOptions,
+    stage: File,
+    name: String,
+    title: String,
+    episode: String,
+    show: String,
+    supplementalInfo: String? = null,
+    donorSupplementalInfo: String? = null,
 ): List<String> = buildList {
-    addAll(listOf(python.absolutePath, "-m", "muxtools_styx", "--json", "mux", target.absolutePath,
-        "--out-dir", stage.absolutePath, "--out-name", name, "--mkv-title", title,
-        "--episode", episode, "--show-name", show))
+    addAll(
+        listOf(
+            python.absolutePath, "-m", "muxtools_styx", "--json", "mux", target.absolutePath,
+            "--out-dir", stage.absolutePath, "--out-name", name, "--mkv-title", title,
+            "--episode", episode, "--show-name", show
+        )
+    )
     if (donor != null && options.usesDonor()) addAll(listOf("--donor", donor.absolutePath))
     if (!supplementalInfo.isNullOrBlank()) addAll(listOf("--supplemental-info", supplementalInfo))
     if (donor != null && options.usesDonor() && !donorSupplementalInfo.isNullOrBlank())
