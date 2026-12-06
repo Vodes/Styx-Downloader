@@ -16,6 +16,7 @@ internal fun prepareProcessing(options: ProcessingOptions?, hasDonor: Boolean, w
 
 internal fun ProcessingOptions.effectiveProcessing(hasDonor: Boolean): EffectiveProcessing {
     require(!(keepAudioOfPrevious && fillAudioOfPrevious)) { "Keep Audio and Fill Audio cannot be combined" }
+    require(!(autoSync && (manualAudioSync != 0L || manualSubSync != 0L))) { "Auto-sync cannot be combined with manual audio or subtitle sync" }
     if (hasDonor) return EffectiveProcessing(this, emptyList())
     val skipped = buildList {
         if (keepVideoOfPrevious) add("keep video")
@@ -27,12 +28,13 @@ internal fun ProcessingOptions.effectiveProcessing(hasDonor: Boolean): Effective
         if (removeNewSubs) add("discard new subtitles")
         if (manualAudioSync != 0L) add("audio delay")
         if (manualSubSync != 0L) add("subtitle delay")
+        if (autoSync) add("auto-sync")
     }
     return EffectiveProcessing(
         copy(
             keepVideoOfPrevious = false, keepAudioOfPrevious = false, fillAudioOfPrevious = false,
             keepSubsOfPrevious = false, keepSubsMissingLanguages = false, keepNonEnglish = false,
-            removeNewSubs = false, manualAudioSync = 0, manualSubSync = 0,
+            removeNewSubs = false, manualAudioSync = 0, manualSubSync = 0, autoSync = false,
         ),
         skipped
     )
@@ -40,7 +42,7 @@ internal fun ProcessingOptions.effectiveProcessing(hasDonor: Boolean): Effective
 
 internal fun ProcessingOptions.usesDonor(): Boolean = keepVideoOfPrevious || keepAudioOfPrevious || fillAudioOfPrevious ||
     keepSubsOfPrevious || keepSubsMissingLanguages || keepNonEnglish || removeNewSubs ||
-    manualAudioSync != 0L || manualSubSync != 0L || keepBetterAudio
+    manualAudioSync != 0L || manualSubSync != 0L || autoSync || keepBetterAudio
 
 internal fun hasMuxtoolsTokens(template: String): Boolean = Regex("\\$[^$]+\\$").containsMatchIn(template)
 

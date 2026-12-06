@@ -49,8 +49,15 @@ internal fun MutableList<String>.appendProcessingOptionFlags(
     )) {
         languages.split(",").map { it.trim() }.filter { it.isNotEmpty() }.forEach { addAll(listOf(flag, it)) }
     }
-    if (options.manualAudioSync != 0L) add("--audio-sync=${options.manualAudioSync}")
-    if (options.manualSubSync != 0L) add("--sub-sync=${options.manualSubSync}")
+    if (options.autoSync) {
+        require(options.manualAudioSync == 0L && options.manualSubSync == 0L) {
+            "Auto-sync cannot be combined with manual audio or subtitle sync"
+        }
+        add("--auto-sync")
+    } else {
+        if (options.manualAudioSync != 0L) add("--audio-sync=${options.manualAudioSync}")
+        if (options.manualSubSync != 0L) add("--sub-sync=${options.manualSubSync}")
+    }
     if (!treatEnmAsEnglish) add("--no-treat-enm-as-english")
 }
 
@@ -62,6 +69,9 @@ fun buildManualMuxCommand(
 ): List<String> {
     require(!(request.processing.keepAudioOfPrevious && request.processing.fillAudioOfPrevious)) {
         "Keep Audio and Fill Audio cannot be combined"
+    }
+    require(!(request.processing.autoSync && (request.processing.manualAudioSync != 0L || request.processing.manualSubSync != 0L))) {
+        "Auto-sync cannot be combined with manual audio or subtitle sync"
     }
     require(request.episodePadding >= 2) { "Episode padding must be at least 2" }
     if (request.inPlace) {
@@ -242,7 +252,7 @@ suspend fun dryRunManualMux(
     if (exec.exitCode != 0) {
         val error = exec.parsedError
         if (error != null) {
-            return ManualMuxDryRunResult.ValidationFailure(error.code, error.message, error.preflight, exec.stderrLines)
+            return ManualMuxDryRunResult.ValidationFailure(error.code, error.message, error.preflight, exec.stderrLines, error.sync)
         }
         val fallback = exec.stderrLines.lastOrNull() ?: "muxtools-styx dry-run exited with code ${exec.exitCode}"
         return ManualMuxDryRunResult.Failure(fallback, exec.stderrLines)
@@ -315,7 +325,7 @@ suspend fun runManualMux(
         if (exec.exitCode != 0) {
             val error = exec.parsedError
             return if (error != null) {
-                ManualMuxRunResult.Failure(error.code, error.message, error.preflight, logs.toList(), logFile)
+                ManualMuxRunResult.Failure(error.code, error.message, error.preflight, logs.toList(), logFile, error.sync)
             } else {
                 val fallback = exec.stderrLines.lastOrNull() ?: "muxtools-styx exited with code ${exec.exitCode}"
                 ManualMuxRunResult.Failure(message = fallback, logs = logs.toList(), logFile = logFile)
@@ -357,5 +367,136 @@ suspend fun runManualMux(
         ManualMuxRunResult.Failure(message = e.message ?: "Mux execution failed", logs = logs.toList(), logFile = logFile)
     } finally {
         runCatching { stageDir.deleteRecursively() }
+    }
+}
+
+fun buildMuxPreviewCommand(
+    python: File,
+    request: MuxPreviewRequest,
+    outputFile: File,
+): List<String> {
+    require(!(request.processing.keepAudioOfPrevious && request.processing.fillAudioOfPrevious)) {
+        "Keep Audio and Fill Audio cannot be combined"
+    }
+    require(!(request.processing.autoSync && (request.processing.manualAudioSync != 0L || request.processing.manualSubSync != 0L))) {
+        "Auto-sync cannot be combined with manual audio or subtitle sync"
+    }
+    val hasExplicitSyncOverride = request.audioSyncOverride != null || request.subSyncOverride != null
+    val effectiveProcessing = if (hasExplicitSyncOverride && request.processing.autoSync) {
+        request.processing.copy(autoSync = false, manualAudioSync = 0, manualSubSync = 0)
+    } else {
+        request.processing
+    }
+    require(!request.useMeasured || effectiveProcessing.autoSync) {
+        "useMeasured requires autoSync"
+    }
+    require(request.startSeconds == null || request.startSeconds >= 0.0) {
+        "Preview startSeconds must be non-negative"
+    }
+    require(request.durationSeconds > 0.0 && request.durationSeconds <= 120.0) {
+        "Preview duration must be between 1 and 120 seconds"
+    }
+    require(request.audioIndex == null || request.audioIndex >= 0) {
+        "Preview audioIndex must be non-negative"
+    }
+    require(request.subIndex == null || request.subIndex >= 0) {
+        "Preview subIndex must be non-negative"
+    }
+    require(request.height in 144..2160) {
+        "Preview height must be between 144 and 2160"
+    }
+    return buildList {
+        addAll(
+            listOf(
+                python.absolutePath,
+                "-m",
+                "muxtools_styx",
+                "--json",
+                "preview",
+                request.targetPath.absolutePath,
+                "--output",
+                outputFile.absolutePath,
+                "--overwrite",
+                "--duration",
+                request.durationSeconds.toString(),
+                "--height",
+                request.height.toString(),
+            )
+        )
+        if (request.donorPath != null) addAll(listOf("--donor", request.donorPath.absolutePath))
+        if (!request.supplementalInfo.isNullOrBlank()) addAll(listOf("--supplemental-info", request.supplementalInfo.trim()))
+        if (request.donorPath != null && !request.donorSupplementalInfo.isNullOrBlank()) {
+            addAll(listOf("--donor-supplemental-info", request.donorSupplementalInfo.trim()))
+        }
+        if (request.startSeconds != null) addAll(listOf("--start", request.startSeconds.toString()))
+        if (request.audioIndex != null) addAll(listOf("--audio-index", request.audioIndex.toString()))
+        if (request.subIndex != null) addAll(listOf("--sub-index", request.subIndex.toString()))
+        if (!request.burnSubs) add("--no-burn-subs")
+        if (request.audioSyncOverride != null) add("--audio-sync-override=${request.audioSyncOverride}")
+        if (request.subSyncOverride != null) add("--sub-sync-override=${request.subSyncOverride}")
+        if (request.useMeasured) add("--use-measured")
+        appendProcessingOptionFlags(effectiveProcessing, request.treatEnmAsEnglish)
+    }
+}
+
+private fun cleanupStalePreviews(previewDir: File, maxAgeMillis: Long = TimeUnit.HOURS.toMillis(2)) {
+    val cutoff = System.currentTimeMillis() - maxAgeMillis
+    runCatching {
+        previewDir.listFiles()?.forEach { file ->
+            if (file.isFile && file.name.startsWith("mux-preview-") && file.lastModified() < cutoff) {
+                file.delete()
+            }
+        }
+    }
+}
+
+suspend fun renderMuxPreview(
+    request: MuxPreviewRequest,
+    python: File? = getExecutableFromPath("python"),
+    previewRoot: File? = null,
+): MuxPreviewRunResult {
+    val resolvedPython = python ?: return MuxPreviewRunResult.Failure("Could not find python or python3 in PATH")
+    val previewDir = runCatching { (previewRoot ?: File(defaultMuxWorkRoot(), "previews")).apply { mkdirs() } }
+        .getOrElse { return MuxPreviewRunResult.Failure("Could not create preview directory: ${it.message}") }
+    cleanupStalePreviews(previewDir)
+
+    val outputFile = File(previewDir, "mux-preview-${UUID.randomUUID()}.mp4")
+    val command = runCatching { buildMuxPreviewCommand(resolvedPython, request, outputFile) }
+        .getOrElse { return MuxPreviewRunResult.Failure(it.message ?: "Invalid mux preview options", code = "ValidationError") }
+
+    val exec = try {
+        runMuxProcess(command, workDir = previewDir)
+    } catch (cancelled: CancellationException) {
+        runCatching { outputFile.delete() }
+        throw cancelled
+    } catch (e: Exception) {
+        runCatching { outputFile.delete() }
+        return MuxPreviewRunResult.Failure("Failed to start muxtools-styx preview: ${e.message}")
+    }
+
+    if (exec.exitCode != 0) {
+        runCatching { outputFile.delete() }
+        val error = exec.parsedError
+        if (error != null) {
+            return MuxPreviewRunResult.Failure(error.message, code = error.code, sync = error.sync, logs = exec.stderrLines)
+        }
+        val fallback = exec.stderrLines.lastOrNull() ?: "muxtools-styx preview exited with code ${exec.exitCode}"
+        return MuxPreviewRunResult.Failure(fallback, logs = exec.stderrLines)
+    }
+
+    val payload = exec.stdoutLines.lastOrNull { it.isNotBlank() }
+        ?: run {
+            runCatching { outputFile.delete() }
+            return MuxPreviewRunResult.Failure("muxtools-styx preview returned no output", logs = exec.stderrLines)
+        }
+
+    return runCatching {
+        val parsed = muxJson.decodeFromString<MuxPreviewDto>(payload)
+        val rendered = File(parsed.output)
+        require(rendered.isFile) { "preview output file does not exist: ${parsed.output}" }
+        MuxPreviewRunResult.Success(parsed, rendered, exec.stderrLines)
+    }.getOrElse {
+        runCatching { outputFile.delete() }
+        MuxPreviewRunResult.Failure("Failed to parse muxtools-styx preview output: ${it.message}", logs = exec.stderrLines)
     }
 }

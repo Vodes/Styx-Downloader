@@ -102,6 +102,41 @@ data class AttachmentPlanDto(
 )
 
 @Serializable
+data class SyncPlanDto(
+    val mode: String,
+    val status: String,
+    @SerialName("synced_source")
+    val syncedSource: String,
+    @SerialName("reference_audio_index")
+    val referenceAudioIndex: Int? = null,
+    @SerialName("reference_audio_language")
+    val referenceAudioLanguage: String? = null,
+    @SerialName("synced_audio_index")
+    val syncedAudioIndex: Int? = null,
+    @SerialName("synced_audio_language")
+    val syncedAudioLanguage: String? = null,
+    @SerialName("measured_ms")
+    val measuredMs: Double? = null,
+    @SerialName("measured_frames")
+    val measuredFrames: Double? = null,
+    @SerialName("standard_score")
+    val standardScore: Double? = null,
+    @SerialName("nearest_known_frames")
+    val nearestKnownFrames: Int? = null,
+    @SerialName("nearest_known_label")
+    val nearestKnownLabel: String? = null,
+    @SerialName("deviation_frames")
+    val deviationFrames: Double? = null,
+    @SerialName("applied_frames")
+    val appliedFrames: Int? = null,
+    @SerialName("applied_audio_ms")
+    val appliedAudioMs: Int = 0,
+    @SerialName("applied_sub_ms")
+    val appliedSubMs: Int = 0,
+    val reason: String? = null,
+)
+
+@Serializable
 data class MuxPlanDto(
     val mode: String,
     val target: String,
@@ -120,6 +155,7 @@ data class MuxPlanDto(
     @SerialName("dropped_tracks")
     val droppedTracks: List<TrackPlanDto> = emptyList(),
     val attachments: List<AttachmentPlanDto> = emptyList(),
+    val sync: SyncPlanDto? = null,
     val warnings: List<String> = emptyList(),
 )
 
@@ -140,6 +176,8 @@ data class BatchPreflightDto(
     val outputCollisions: List<String> = emptyList(),
     @SerialName("parse_failures")
     val parseFailures: List<String> = emptyList(),
+    @SerialName("sync_failures")
+    val syncFailures: List<String> = emptyList(),
     val plans: List<MuxPlanDto> = emptyList(),
 )
 
@@ -167,7 +205,64 @@ internal data class MuxErrorDetailDto(
     val code: String,
     val message: String,
     val preflight: BatchPreflightDto? = null,
+    val sync: SyncPlanDto? = null,
 )
+
+data class MuxPreviewRequest(
+    val targetPath: File,
+    val donorPath: File? = null,
+    val processing: ProcessingOptions = ProcessingOptions(removeUnnecessary = false, fixTagging = false),
+    val treatEnmAsEnglish: Boolean = true,
+    val supplementalInfo: String? = null,
+    val donorSupplementalInfo: String? = null,
+    val startSeconds: Double? = null,
+    val durationSeconds: Double = 20.0,
+    val audioIndex: Int? = null,
+    val subIndex: Int? = null,
+    val burnSubs: Boolean = true,
+    val audioSyncOverride: Int? = null,
+    val subSyncOverride: Int? = null,
+    val useMeasured: Boolean = false,
+    val height: Int = 720,
+)
+
+@Serializable
+data class MuxPreviewDto(
+    val output: String,
+    val target: String,
+    val donor: String? = null,
+    @SerialName("start_seconds")
+    val startSeconds: Double,
+    @SerialName("duration_seconds")
+    val durationSeconds: Double,
+    val video: TrackPlanDto,
+    val audio: TrackPlanDto,
+    @SerialName("audio_sync_ms")
+    val audioSyncMs: Int = 0,
+    val subtitle: TrackPlanDto? = null,
+    @SerialName("sub_sync_ms")
+    val subSyncMs: Int = 0,
+    @SerialName("burned_subtitles")
+    val burnedSubtitles: Boolean = false,
+    @SerialName("restyled_subtitles")
+    val restyledSubtitles: Boolean = false,
+    val sync: SyncPlanDto? = null,
+)
+
+sealed interface MuxPreviewRunResult {
+    data class Success(
+        val preview: MuxPreviewDto,
+        val outputFile: File,
+        val logs: List<String> = emptyList(),
+    ) : MuxPreviewRunResult
+
+    data class Failure(
+        val message: String,
+        val code: String? = null,
+        val sync: SyncPlanDto? = null,
+        val logs: List<String> = emptyList(),
+    ) : MuxPreviewRunResult
+}
 
 @Serializable
 internal data class MuxErrorEnvelope(
@@ -201,6 +296,7 @@ sealed interface ManualMuxDryRunResult {
         val message: String,
         val preflight: BatchPreflightDto? = null,
         val logs: List<String> = emptyList(),
+        val sync: SyncPlanDto? = null,
     ) : ManualMuxDryRunResult
 
     data class Failure(
@@ -229,5 +325,6 @@ sealed interface ManualMuxRunResult {
         val preflight: BatchPreflightDto? = null,
         val logs: List<String> = emptyList(),
         val logFile: File? = null,
+        val sync: SyncPlanDto? = null,
     ) : ManualMuxRunResult
 }

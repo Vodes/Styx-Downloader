@@ -95,6 +95,13 @@ class ProcessingTests {
         assertEquals(listOf("ja", "en"), args.indices.filter { args[it] == "--audio-language" }.map { args[it + 1] })
         assertTrue("%english% - ${'$'}res${'$'}.mkv" in args)
         assertTrue("--keep-audio" in command(ProcessingOptions(keepAudioOfPrevious = true)))
+        assertTrue("--auto-sync" in command(ProcessingOptions(fillAudioOfPrevious = true, autoSync = true)))
+        assertFailsWith<IllegalArgumentException> {
+            ProcessingOptions(autoSync = true, manualAudioSync = 100).effectiveProcessing(hasDonor = true)
+        }
+        val skippedNoDonor = ProcessingOptions(autoSync = true).effectiveProcessing(hasDonor = false)
+        assertFalse(skippedNoDonor.options.autoSync)
+        assertTrue("auto-sync" in skippedNoDonor.skipped)
     }
 
     @Test
