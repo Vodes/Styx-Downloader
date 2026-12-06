@@ -191,6 +191,8 @@ data class MuxProgressEvent(
     val donor: String? = null,
     val output: String? = null,
     val mode: String? = null,
+    @SerialName("sync_status")
+    val syncStatus: String? = null,
     val error: String? = null,
     val outputs: List<String> = emptyList(),
 )

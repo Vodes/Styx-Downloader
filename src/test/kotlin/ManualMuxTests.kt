@@ -52,8 +52,16 @@ class ManualMuxTests {
         )
         assertEquals(target.absolutePath, flagValue(singleInPlace, "--output"))
         assertTrue("--dry-run" in singleInPlace)
-        assertFalse("--progress-json" in singleInPlace)
+        assertTrue("--progress-json" in singleInPlace)
         assertFalse("--overwrite" in singleInPlace)
+
+        val dryRunNoProgress = buildManualMuxCommand(
+            python,
+            ManualMuxRequest(mode = ManualMuxMode.SINGLE, targetPath = target, inPlace = true),
+            dryRun = true,
+            progressJson = false,
+        )
+        assertFalse("--progress-json" in dryRunNoProgress)
 
         val batchTwoFolder = buildManualMuxCommand(
             python,
@@ -275,6 +283,12 @@ class ManualMuxTests {
         val progress =
             parseProgressLine("""{"progress":{"event":"episode_done","index":1,"total":12,"episode":"01","output":"/out/Show - 01.mkv"}}""")
         assertEquals("episode_done", progress?.event)
+        val preflightProgress =
+            parseProgressLine("""{"progress":{"event":"preflight_episode_done","index":2,"total":12,"episode":"02","sync_status":"matched"}}""")
+        assertEquals("preflight_episode_done", preflightProgress?.event)
+        assertEquals(2, preflightProgress?.index)
+        assertEquals(12, preflightProgress?.total)
+        assertEquals("matched", preflightProgress?.syncStatus)
         assertNull(parseProgressLine("INFO muxtools | plain log"))
 
         val err =

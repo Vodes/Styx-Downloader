@@ -131,7 +131,7 @@ fun buildManualMuxCommand(
         }
 
         if (dryRun) add("--dry-run")
-        if (progressJson && !dryRun) add("--progress-json")
+        if (progressJson) add("--progress-json")
         if (request.episodePadding != 2) addAll(listOf("--episode-padding", request.episodePadding.toString()))
         if (!request.showName.isNullOrBlank()) addAll(listOf("--show-name", request.showName.trim()))
         if (!request.mkvTitle.isNullOrBlank()) addAll(listOf("--mkv-title", request.mkvTitle.trim()))
@@ -212,7 +212,7 @@ private suspend fun runMuxProcess(
                             val error = parseErrorLine(line)
                             if (error != null) {
                                 parsedError = error
-                            } else if (line.isNotBlank()) {
+                            } else if (parseProgressLine(line) == null && line.isNotBlank()) {
                                 stderrLines.add(line)
                             }
                             runCatching { onStderrLine(line) }
@@ -237,13 +237,21 @@ private suspend fun runMuxProcess(
 suspend fun dryRunManualMux(
     request: ManualMuxRequest,
     python: File? = getExecutableFromPath("python"),
+    onProgress: (MuxProgressEvent) -> Unit = {},
 ): ManualMuxDryRunResult {
     val resolvedPython = python ?: return ManualMuxDryRunResult.Failure("Could not find python or python3 in PATH")
-    val command = runCatching { buildManualMuxCommand(resolvedPython, request, dryRun = true, progressJson = false) }
+    val command = runCatching { buildManualMuxCommand(resolvedPython, request, dryRun = true, progressJson = true) }
         .getOrElse { return ManualMuxDryRunResult.ValidationFailure("ValidationError", it.message ?: "Invalid mux options") }
 
     val exec = try {
-        runMuxProcess(command)
+        runMuxProcess(
+            command = command,
+            onStderrLine = { line ->
+                parseProgressLine(line)?.let { progress ->
+                    runCatching { onProgress(progress) }
+                }
+            },
+        )
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (e: Exception) {
