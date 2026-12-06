@@ -22,7 +22,7 @@ ktlint {
 }
 
 group = "moe.styx"
-version = "0.6.7"
+version = "0.6.8"
 
 repositories {
     mavenCentral()
@@ -33,7 +33,7 @@ repositories {
 }
 
 dependencies {
-    implementation("moe.styx:styx-common:0.7.1")
+    implementation("moe.styx:styx-common:0.7.4")
     implementation("moe.styx:styx-db:0.6.3")
     implementation("com.github.Vodes:PircBot:0.2")
     implementation("pw.vodes:anitomy-kmp-jvm:2.0.0-alpha3")

@@ -13,13 +13,15 @@ class ProcessingTests {
         val saved = ProcessingOptions(
             keepVideoOfPrevious = true, fillAudioOfPrevious = true,
             keepSubsOfPrevious = true, keepSubsMissingLanguages = true, keepNonEnglish = true,
+            preferPreviousSubLanguages = "de,fr",
             removeNewSubs = true, manualAudioSync = 50, manualSubSync = -100,
             keepBetterAudio = true, restyleSubs = true, normalizeTrackNames = true
         )
         val effective = saved.effectiveProcessing(false)
-        assertEquals(8, effective.skipped.size)
+        assertEquals(9, effective.skipped.size)
         assertFalse(effective.options.fillAudioOfPrevious)
         assertFalse(effective.options.removeNewSubs)
+        assertEquals("", effective.options.preferPreviousSubLanguages)
         assertEquals(0L, effective.options.manualAudioSync)
         assertEquals(0L, effective.options.manualSubSync)
         assertTrue(effective.options.keepBetterAudio)
@@ -29,6 +31,7 @@ class ProcessingTests {
         assertTrue(effective.options.fixTagging)
         assertTrue(saved.fillAudioOfPrevious)
         assertTrue(saved.removeNewSubs)
+        assertEquals("de,fr", saved.preferPreviousSubLanguages)
         assertEquals(saved, saved.effectiveProcessing(true).options)
     }
 
@@ -48,6 +51,7 @@ class ProcessingTests {
         assertTrue(neutral.copy(fixTagging = true).needsMuxtools())
         assertTrue(neutral.copy(normalizeTrackNames = true).needsMuxtools())
         assertTrue(neutral.copy(fillAudioOfPrevious = true).needsMuxtools())
+        assertTrue(neutral.copy(preferPreviousSubLanguages = "de").needsMuxtools())
     }
 
     @Test
@@ -79,6 +83,7 @@ class ProcessingTests {
                 tppSubs = true,
                 sushiSubs = true,
                 audioLanguages = " ja, , en, ",
+                preferPreviousSubLanguages = " de, , fr ",
                 manualSubSync = -50
             )
         )
@@ -93,7 +98,10 @@ class ProcessingTests {
         assertFalse("--keep-audio" in args)
         assertFalse(args.any { it.contains("sushi") })
         assertEquals(listOf("ja", "en"), args.indices.filter { args[it] == "--audio-language" }.map { args[it + 1] })
+        assertEquals(listOf("de", "fr"), args.indices.filter { args[it] == "--prefer-donor-sub-language" }.map { args[it + 1] })
         assertTrue("%english% - ${'$'}res${'$'}.mkv" in args)
+        assertTrue("--donor" in command(ProcessingOptions(preferPreviousSubLanguages = "de", removeUnnecessary = false, fixTagging = false)))
+        assertFalse("--prefer-donor-sub-language" in command(ProcessingOptions()))
         assertTrue("--keep-audio" in command(ProcessingOptions(keepAudioOfPrevious = true)))
         assertTrue("--auto-sync" in command(ProcessingOptions(fillAudioOfPrevious = true, autoSync = true)))
         assertFailsWith<IllegalArgumentException> {

@@ -55,6 +55,7 @@ fun ProcessingOptions.needsMuxtools(): Boolean = arrayOf(
     this.keepSubsOfPrevious,
     this.keepSubsMissingLanguages,
     this.keepNonEnglish,
+    this.preferPreviousSubLanguages.isNotBlank(),
     this.removeNewSubs,
     this.manualSubSync != 0L,
     this.manualAudioSync != 0L,

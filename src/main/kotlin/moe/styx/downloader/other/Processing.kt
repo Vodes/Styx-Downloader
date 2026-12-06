@@ -25,6 +25,7 @@ internal fun ProcessingOptions.effectiveProcessing(hasDonor: Boolean): Effective
         if (keepSubsOfPrevious) add("keep subtitles")
         if (keepSubsMissingLanguages) add("keep missing-language subtitles")
         if (keepNonEnglish) add("keep non-English subtitles")
+        if (preferPreviousSubLanguages.isNotBlank()) add("prefer previous subtitles")
         if (removeNewSubs) add("discard new subtitles")
         if (manualAudioSync != 0L) add("audio delay")
         if (manualSubSync != 0L) add("subtitle delay")
@@ -34,14 +35,15 @@ internal fun ProcessingOptions.effectiveProcessing(hasDonor: Boolean): Effective
         copy(
             keepVideoOfPrevious = false, keepAudioOfPrevious = false, fillAudioOfPrevious = false,
             keepSubsOfPrevious = false, keepSubsMissingLanguages = false, keepNonEnglish = false,
-            removeNewSubs = false, manualAudioSync = 0, manualSubSync = 0, autoSync = false,
+            preferPreviousSubLanguages = "", removeNewSubs = false,
+            manualAudioSync = 0, manualSubSync = 0, autoSync = false,
         ),
         skipped
     )
 }
 
 internal fun ProcessingOptions.usesDonor(): Boolean = keepVideoOfPrevious || keepAudioOfPrevious || fillAudioOfPrevious ||
-    keepSubsOfPrevious || keepSubsMissingLanguages || keepNonEnglish || removeNewSubs ||
+    keepSubsOfPrevious || keepSubsMissingLanguages || keepNonEnglish || preferPreviousSubLanguages.isNotBlank() || removeNewSubs ||
     manualAudioSync != 0L || manualSubSync != 0L || autoSync || keepBetterAudio
 
 internal fun hasMuxtoolsTokens(template: String): Boolean = Regex("\\$[^$]+\\$").containsMatchIn(template)

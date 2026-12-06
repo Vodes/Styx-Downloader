@@ -46,6 +46,7 @@ internal fun MutableList<String>.appendProcessingOptionFlags(
         "--audio-language" to options.audioLanguages,
         "--sub-language" to options.subLanguages,
         "--restyle-language" to options.restyleLanguages,
+        "--prefer-donor-sub-language" to options.preferPreviousSubLanguages,
     )) {
         languages.split(",").map { it.trim() }.filter { it.isNotEmpty() }.forEach { addAll(listOf(flag, it)) }
     }
