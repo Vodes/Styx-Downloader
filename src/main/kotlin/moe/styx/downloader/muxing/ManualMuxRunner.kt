@@ -120,6 +120,14 @@ fun buildManualMuxCommand(
                 }
                 if (request.episodeOffset != 0) add("--episode-offset=${request.episodeOffset}")
                 if (request.skipUnmatched) add("--skip-unmatched")
+                if (request.episodeSyncOverrides.isNotEmpty()) {
+                    require(request.donorPath != null) { "Per-episode sync overrides require a donor directory" }
+                    request.episodeSyncOverrides.toSortedMap().forEach { (ep, override) ->
+                        val key = ep.trim()
+                        require(key.isNotEmpty()) { "Episode sync override key cannot be blank" }
+                        add("--episode-sync=$key:${override.audioMs},${override.subMs}")
+                    }
+                }
                 if (request.inPlace) {
                     add("--in-place")
                 } else {

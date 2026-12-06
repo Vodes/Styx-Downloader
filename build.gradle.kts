@@ -22,7 +22,7 @@ ktlint {
 }
 
 group = "moe.styx"
-version = "0.6.9"
+version = "0.6.10"
 
 repositories {
     mavenCentral()

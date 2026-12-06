@@ -73,13 +73,15 @@ class ManualMuxTests {
                 donorSeason = 2,
                 episodeOffset = -1,
                 skipUnmatched = true,
-                processing = ProcessingOptions(keepAudioOfPrevious = true),
+                processing = ProcessingOptions(keepAudioOfPrevious = true, autoSync = true),
+                episodeSyncOverrides = mapOf("04" to EpisodeSyncOverride(-1128, -1128)),
             ),
         )
         assertEquals(listOf("batch", File("targets").absolutePath), batchTwoFolder.subList(4, 6))
         assertEquals(File("donors").absolutePath, flagValue(batchTwoFolder, "--donor-dir"))
         assertEquals("2", flagValue(batchTwoFolder, "--donor-season"))
         assertTrue("--episode-offset=-1" in batchTwoFolder)
+        assertTrue("--episode-sync=04:-1128,-1128" in batchTwoFolder)
         assertTrue("--skip-unmatched" in batchTwoFolder)
 
         val batchInPlace = buildManualMuxCommand(

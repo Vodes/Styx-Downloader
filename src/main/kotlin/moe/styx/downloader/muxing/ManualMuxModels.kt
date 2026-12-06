@@ -10,6 +10,12 @@ enum class ManualMuxMode {
     SINGLE,
 }
 
+@Serializable
+data class EpisodeSyncOverride(
+    val audioMs: Int = 0,
+    val subMs: Int = 0,
+)
+
 data class ManualMuxRequest(
     val mode: ManualMuxMode = ManualMuxMode.BATCH,
     val targetPath: File,
@@ -32,6 +38,7 @@ data class ManualMuxRequest(
     val donorSupplementalInfo: String? = null,
     val treatEnmAsEnglish: Boolean = true,
     val processing: ProcessingOptions = ProcessingOptions(removeUnnecessary = false, fixTagging = false),
+    val episodeSyncOverrides: Map<String, EpisodeSyncOverride> = emptyMap(),
 )
 
 @Serializable
